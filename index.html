@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>เอสการบัญชี — ระบบตรวจสอบเอกสาร</title>
+
+<!-- PWA Meta Tags -->
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="เอสการบัญชี">
+<meta name="theme-color" content="#111111">
+<meta name="description" content="ระบบตรวจสอบสถานะเอกสาร เอสการบัญชี">
+
+<!-- PWA Manifest -->
+<link rel="manifest" href="manifest.json">
+
+<!-- Apple Touch Icon -->
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #ffffff;
+    --bg2: #f5f5f4;
+    --bg3: #eeede9;
+    --text: #1a1a1a;
+    --text2: #6b6b6b;
+    --text3: #9a9a9a;
+    --border: #e0dfdb;
+    --border2: #cecdc8;
+    --radius: 10px;
+    --radius-sm: 6px;
+    --green-bg: #eaf3de; --green: #3b6d11;
+    --red-bg: #fcebeb;   --red: #a32d2d;
+    --amber-bg: #faeeda; --amber: #854f0b;
+    --blue-bg: #e6f1fb;  --blue: #185fa5;
+    --font: 'Sarabun', system-ui, sans-serif;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  body {
+    font-family: var(--font);
+    font-size: 14px;
+    color: var(--text);
+    background: var(--bg3);
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  /* ======= TOPNAV ======= */
+  .topnav {
+    background: #111;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    padding-top: var(--safe-top);
+    height: calc(52px + var(--safe-top));
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .topnav-brand { font-size: 16px; font-weight: 600; letter-spacing: .3px; }
+  .topnav-sub   { font-size: 11px; color: #888; margin-top: 1px; }
+  .topnav-right { display: flex; align-items: center; gap: 10px; }
+
+  /* ======= LAYOUT ======= */
+  .page {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 20px 16px;
+    padding-bottom: calc(60px + var(--safe-bottom));
+  }
+
+  /* ======= SETUP CARD ======= */
+  .setup-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    margin-bottom: 18px;
+  }
+  .setup-title { font-size: 12px; font-weight: 600; color: var(--text2); margin-bottom: 8px; text-transform: uppercase; letter-spacing: .5px; }
+  .url-row { display: flex; gap: 8px; }
+  .url-row input {
+    flex: 1;
+    font-family: monospace;
+    font-size: 12px;
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    padding: 7px 10px;
+    background: var(--bg2);
+    color: var(--text);
+    outline: none;
+    transition: border-color .15s;
+  }
+  .url-row input:focus { border-color: #888; }
+  .conn-status { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; color: var(--text2); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .dot.ok      { background: var(--green); }
+  .dot.err     { background: var(--red); }
+  .dot.loading { background: var(--amber); animation: blink 1s infinite; }
+  @keyframes blink { 0%,100% { opacity:1 } 50% { opacity:.3 } }
+
+  /* ======= STATS ======= */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .stat-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+  }
+  .stat-label { font-size: 11px; color: var(--text3); margin-bottom: 4px; font-weight: 600; text-transform: uppercase; letter-spacing: .4px; }
+  .stat-val   { font-size: 26px; font-weight: 700; line-height: 1; }
+  .stat-val.ok     { color: var(--green); }
+  .stat-val.warn   { color: var(--amber); }
+  .stat-val.danger { color: var(--red); }
+
+  /* ======= CONTROLS ======= */
+  .controls {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .search-input {
+    flex: 1;
+    min-width: 200px;
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    padding: 7px 12px;
+    font-size: 13px;
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+  }
+  .search-input:focus { border-color: #888; }
+
+  .month-bar {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .month-chip {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    border: 1px solid var(--border2);
+    cursor: pointer;
+    background: var(--bg);
+    color: var(--text2);
+    transition: all .12s;
+  }
+  .month-chip.active { background: #111; color: #fff; border-color: #111; }
+  .month-chip:hover:not(.active) { background: var(--bg2); }
+
+  /* ======= FILTER PILLS ======= */
+  .pill {
+    padding: 5px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+    border: 1px solid var(--border2);
+    cursor: pointer;
+    background: var(--bg);
+    color: var(--text2);
+    transition: all .12s;
+  }
+  .pill:hover:not(.active) { background: var(--bg2); }
+  .pill.active.all     { background: #111; color: #fff; border-color: #111; }
+  .pill.active.missing { background: var(--red-bg); color: var(--red); border-color: var(--red); }
+  .pill.active.complete{ background: var(--green-bg); color: var(--green); border-color: var(--green); }
+
+  /* ======= BUTTONS ======= */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 7px 16px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    font-family: var(--font);
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all .12s;
+  }
+  .btn-dark  { background: #111; color: #fff; }
+  .btn-dark:hover { background: #333; }
+  .btn-outline { background: var(--bg); color: var(--text); border-color: var(--border2); }
+  .btn-outline:hover { background: var(--bg2); }
+  .btn-blue  { background: var(--blue-bg); color: var(--blue); border-color: #b5d4f4; }
+  .btn-blue:hover { background: #d2e8f9; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn svg { width: 15px; height: 15px; }
+
+  /* ======= TABLE ======= */
+  .table-wrap {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead tr { border-bottom: 1px solid var(--border); }
+  th {
+    padding: 10px 12px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    background: var(--bg2);
+    white-space: nowrap;
+  }
+  td {
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: var(--bg2); }
+
+  .client-name { font-weight: 600; font-size: 13px; }
+  .client-code { font-size: 11px; color: var(--blue); font-weight: 600; margin-top: 1px; }
+  .client-id   { font-size: 11px; color: var(--text3); margin-top: 1px; font-family: monospace; }
+
+  .miss-num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 22px; height: 22px; border-radius: 50%;
+    font-size: 11px; font-weight: 700;
+  }
+  .miss-num.zero { background: var(--green-bg); color: var(--green); }
+  .miss-num.some { background: var(--amber-bg); color: var(--amber); }
+  .miss-num.many { background: var(--red-bg);   color: var(--red); }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 3px 9px; border-radius: 20px;
+    font-size: 11px; font-weight: 600;
+    cursor: pointer; transition: opacity .12s; user-select: none;
+    border: none; font-family: var(--font);
+  }
+  .badge:hover { opacity: .75; }
+  .badge.yes { background: var(--green-bg); color: var(--green); }
+  .badge.no  { background: var(--red-bg);   color: var(--red); }
+  .badge.saving { opacity: .5; pointer-events: none; }
+
+  .action-btn {
+    padding: 4px 10px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border2); background: var(--bg);
+    font-size: 11px; cursor: pointer; color: var(--text2);
+    font-family: var(--font);
+  }
+  .action-btn:hover { background: var(--bg2); }
+
+  .empty { text-align: center; padding: 40px 20px; color: var(--text3); font-size: 14px; }
+
+  /* ======= MODAL ======= */
+  .overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.45);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 500; padding: 16px;
+  }
+  .modal {
+    background: var(--bg);
+    border-radius: var(--radius);
+    width: 100%; max-width: 460px;
+    max-height: 90vh; overflow-y: auto;
+    box-shadow: 0 8px 32px rgba(0,0,0,.18);
+  }
+  .modal-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: flex-start;
+  }
+  .modal-title { font-size: 15px; font-weight: 600; }
+  .modal-sub   { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  .modal-body  { padding: 16px 20px; }
+  .modal-close {
+    background: none; border: none; cursor: pointer;
+    font-size: 22px; color: var(--text2); line-height: 1; padding: 0 4px;
+  }
+
+  .doc-toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 0; border-bottom: 1px solid var(--border);
+  }
+  .doc-toggle-row:last-child { border-bottom: none; }
+  .doc-toggle-name { font-size: 13px; }
+
+  /* ======= TOAST ======= */
+  .toast {
+    position: fixed; bottom: calc(20px + var(--safe-bottom)); left: 50%; transform: translateX(-50%);
+    background: #111; color: #fff;
+    padding: 10px 20px; border-radius: 30px;
+    font-size: 13px; z-index: 999;
+    animation: fadeup .25s ease;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  @keyframes fadeup { from { opacity:0; transform: translateX(-50%) translateY(8px); } to { opacity:1; transform: translateX(-50%) translateY(0); } }
+
+  /* ======= FORM ======= */
+  .form-label { font-size: 12px; font-weight: 600; color: var(--text2); margin-bottom: 6px; }
+  .form-input {
+    width: 100%;
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+    font-size: 13px;
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+    margin-bottom: 14px;
+  }
+  .form-input:focus { border-color: #888; }
+
+  /* ======= INSTALL BANNER ======= */
+  .install-banner {
+    background: #111;
+    color: #fff;
+    padding: 12px 16px;
+    border-radius: var(--radius);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .install-banner-text { font-size: 13px; line-height: 1.4; }
+  .install-banner-text strong { display: block; margin-bottom: 2px; }
+  .install-banner-close {
+    background: none; border: none; color: #888; font-size: 20px;
+    cursor: pointer; flex-shrink: 0; padding: 0 4px;
+  }
+
+  @media (max-width: 600px) {
+    .topnav { padding: 0 14px; padding-top: var(--safe-top); }
+    .page { padding: 12px 10px; padding-bottom: calc(60px + var(--safe-bottom)); }
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<!-- TOP NAV -->
+<nav class="topnav">
+  <div>
+    <div class="topnav-brand">เอสการบัญชี</div>
+    <div class="topnav-sub">ระบบตรวจสอบสถานะเอกสาร</div>
+  </div>
+  <div class="topnav-right">
+    <button class="btn btn-outline" id="reloadBtn" onclick="fetchClients()" style="padding:5px 12px;font-size:12px">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+      รีโหลด
+    </button>
+    <button class="btn btn-dark" onclick="openAddModal()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+      เพิ่มลูกค้า
+    </button>
+  </div>
+</nav>
+
+<div class="page">
+
+  <!-- INSTALL BANNER (iOS) -->
+  <div class="install-banner" id="iosBanner" style="display:none">
+    <div class="install-banner-text">
+      <strong>📲 เพิ่มลงหน้าจอหลัก</strong>
+      กด <strong>แชร์</strong> (□↑) แล้วเลือก <strong>"เพิ่มไปที่หน้าจอหลัก"</strong>
+    </div>
+    <button class="install-banner-close" onclick="document.getElementById('iosBanner').style.display='none'">×</button>
+  </div>
+
+  <!-- INSTALL BANNER (Android/Chrome) -->
+  <div class="install-banner" id="androidBanner" style="display:none">
+    <div class="install-banner-text">
+      <strong>📲 ติดตั้งเป็นแอป</strong>
+      กดปุ่มด้านล่างเพื่อเพิ่มลงหน้าจอหลัก
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="btn btn-dark" id="installBtn" style="font-size:12px;padding:6px 14px">ติดตั้ง</button>
+      <button class="install-banner-close" onclick="document.getElementById('androidBanner').style.display='none'">×</button>
+    </div>
+  </div>
+
+  <!-- SETUP -->
+  <div class="setup-card">
+    <div class="setup-title">🔗 เชื่อมต่อ Google Sheets (Apps Script URL)</div>
+    <div class="url-row">
+      <input type="text" id="gasUrl" placeholder="https://script.google.com/macros/s/AKfy.../exec" oninput="saveUrl(this.value)">
+      <button class="btn btn-dark" id="connectBtn" onclick="fetchClients()">เชื่อมต่อ</button>
+    </div>
+    <div class="conn-status" id="connStatus" style="display:none">
+      <span class="dot" id="connDot"></span>
+      <span id="connMsg"></span>
+    </div>
+  </div>
+
+  <!-- MONTH BAR -->
+  <div class="month-bar" id="monthBar"></div>
+
+  <!-- STATS -->
+  <div class="stats-grid" id="statsGrid">
+    <div class="stat-card"><div class="stat-label">ลูกค้าทั้งหมด</div><div class="stat-val" id="s-total">—</div></div>
+    <div class="stat-card"><div class="stat-label">เอกสารครบ</div><div class="stat-val ok" id="s-complete">—</div></div>
+    <div class="stat-card"><div class="stat-label">รอเอกสาร</div><div class="stat-val" id="s-waiting">—</div></div>
+    <div class="stat-card"><div class="stat-label">รายการที่ขาด</div><div class="stat-val" id="s-missing">—</div></div>
+  </div>
+
+  <!-- CONTROLS -->
+  <div class="controls">
+    <input class="search-input" type="text" id="searchInput" placeholder="🔍  ค้นหาชื่อ, รหัสลูกค้า หรือ User ID..." oninput="renderTable()">
+    <button class="pill active all" id="f-all"      onclick="setFilter('all')">ทั้งหมด</button>
+    <button class="pill missing"   id="f-missing"  onclick="setFilter('missing')">⚠ รอเอกสาร</button>
+    <button class="pill complete"  id="f-complete" onclick="setFilter('complete')">✓ ครบแล้ว</button>
+  </div>
+
+  <!-- TABLE -->
+  <div class="table-wrap">
+    <table id="mainTable">
+      <thead id="tableHead"></thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<!-- ADD CLIENT MODAL -->
+<div class="overlay" id="addModal" style="display:none" onclick="if(event.target===this)closeAddModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title">เพิ่มลูกค้าใหม่</div>
+        <div class="modal-sub">ข้อมูลจะถูกบันทึกลง Google Sheets ทันที</div>
+      </div>
+      <button class="modal-close" onclick="closeAddModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-label">รหัสลูกค้า *</div>
+      <input class="form-input" type="text" id="newClientCode" placeholder="เช่น C001, ACC-2024-001">
+      <div class="form-label">ชื่อบริษัท / ร้านค้า *</div>
+      <input class="form-input" type="text" id="newClientName" placeholder="เช่น บจก. ตัวอย่าง จำกัด">
+      <div class="form-label">LINE User ID (ถ้ามี)</div>
+      <input class="form-input" type="text" id="newClientUserId" placeholder="เช่น U4f3a1b2c...">
+      <button class="btn btn-dark" style="width:100%;justify-content:center" onclick="addClient()">บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="overlay" id="editModal" style="display:none" onclick="if(event.target===this)closeEditModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="editModalTitle"></div>
+        <div class="modal-sub" id="editModalSub"></div>
+      </div>
+      <button class="modal-close" onclick="closeEditModal()">×</button>
+    </div>
+    <div class="modal-body" id="editModalBody"></div>
+  </div>
+</div>
+
+<script>
+// =============================================
+//  CONFIG
+// =============================================
+const DOCS = [
+  "ภาษีหัก ณ ที่จ่าย",
+  "เอกสารรายงานภาษีซื้อ-ขาย",
+  "ประกันสังคม/ค่าแรง",
+  "ประกันสังคม/พร้อมใบเสร็จ",
+  "ค่าใช้จ่าย",
+  "สต็อกสินค้า",
+  "Statement",
+  "ค่าใช้จ่ายต้นทุนที่ไม่มี VAT"
+];
+const MONTHS = ["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
+const SHORT_LABELS = ["หัก ณ จ่าย","ภาษีซื้อ-ขาย","ประกัน/แรง","ประกัน/ใบเสร็จ","ค่าใช้จ่าย","สต็อก","Statement","ต้นทุน-VAT"];
+// =============================================
+
+let clients = [];
+let filter  = 'all';
+let currentMonth = new Date().getMonth();
+let editingId = null;
+let saving = {};
+let deferredPrompt = null;
+
+// ---- PWA Install ----
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  const banner = document.getElementById('androidBanner');
+  if (!localStorage.getItem('installDismissed')) {
+    banner.style.display = 'flex';
+  }
+  document.getElementById('installBtn').addEventListener('click', async () => {
+    banner.style.display = 'none';
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    localStorage.setItem('installDismissed', '1');
+  });
+});
+
+// iOS detection
+const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const isInStandalone = window.navigator.standalone === true;
+if (isIos && !isInStandalone && !localStorage.getItem('iosBannerDismissed')) {
+  document.getElementById('iosBanner').style.display = 'flex';
+  document.querySelector('#iosBanner .install-banner-close').addEventListener('click', () => {
+    localStorage.setItem('iosBannerDismissed', '1');
+  });
+}
+
+// Service Worker registration
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+// ---- URL storage ----
+function saveUrl(val) { localStorage.setItem('gasUrl', val); }
+function getUrl()     { return document.getElementById('gasUrl').value.trim(); }
+
+window.addEventListener('DOMContentLoaded', () => {
+  const saved = localStorage.getItem('gasUrl') || '';
+  document.getElementById('gasUrl').value = saved;
+  buildMonthBar();
+  buildTableHead();
+  renderStats();
+  renderTable();
+  if (saved) fetchClients();
+});
+
+// ---- Month bar ----
+function buildMonthBar() {
+  const bar = document.getElementById('monthBar');
+  bar.innerHTML = MONTHS.map((m, i) =>
+    `<span class="month-chip ${i===currentMonth?'active':''}" onclick="selectMonth(${i})">${m}</span>`
+  ).join('');
+}
+function selectMonth(i) {
+  currentMonth = i;
+  buildMonthBar();
+  renderStats();
+  renderTable();
+}
+
+// ---- Table head ----
+function buildTableHead() {
+  document.getElementById('tableHead').innerHTML = `<tr>
+    <th style="min-width:80px;width:90px">รหัส</th>
+    <th style="min-width:180px">ชื่อลูกค้า</th>
+    <th style="width:50px;text-align:center">ขาด</th>
+    ${SHORT_LABELS.map((s, i) => `<th style="width:90px" title="${DOCS[i]}">${s}</th>`).join('')}
+    <th style="width:80px">จัดการ</th>
+  </tr>`;
+}
+
+// ---- Fetch from GAS ----
+async function fetchClients() {
+  const url = getUrl();
+  if (!url) { showToast('กรุณาใส่ Apps Script URL ก่อนค่ะ'); return; }
+
+  setConnStatus('loading', 'กำลังเชื่อมต่อ...');
+  document.getElementById('connectBtn').disabled = true;
+
+  try {
+    const res  = await fetch(url + '?action=get');
+    const json = await res.json();
+    if (json.error) throw new Error(json.error);
+    clients = json.clients || [];
+    setConnStatus('ok', `เชื่อมต่อสำเร็จ — พบ ${clients.length} ลูกค้า`);
+    showToast(`โหลดข้อมูลสำเร็จ ${clients.length} ราย`);
+  } catch (e) {
+    setConnStatus('err', 'เชื่อมต่อไม่ได้: ' + e.message);
+    showToast('เชื่อมต่อไม่ได้ — ตรวจสอบ URL อีกครั้งค่ะ');
+  }
+
+  document.getElementById('connectBtn').disabled = false;
+  renderStats();
+  renderTable();
+}
+
+function setConnStatus(type, msg) {
+  const wrap = document.getElementById('connStatus');
+  const dot  = document.getElementById('connDot');
+  const txt  = document.getElementById('connMsg');
+  wrap.style.display = 'flex';
+  dot.className = 'dot ' + type;
+  txt.textContent = msg;
+}
+
+// ---- Stats ----
+function missCount(c) { return DOCS.filter(d => !c.docs[d]).length; }
+
+function renderStats() {
+  const total    = clients.length;
+  const complete = clients.filter(c => missCount(c) === 0).length;
+  const waiting  = clients.filter(c => missCount(c) > 0).length;
+  const totMiss  = clients.reduce((s, c) => s + missCount(c), 0);
+
+  document.getElementById('s-total').textContent    = total;
+  document.getElementById('s-complete').textContent = complete;
+  const we = document.getElementById('s-waiting');
+  we.textContent = waiting;
+  we.className   = 'stat-val ' + (waiting > 0 ? 'danger' : 'ok');
+  const me = document.getElementById('s-missing');
+  me.textContent = totMiss + ' รายการ';
+  me.className   = 'stat-val ' + (totMiss > 0 ? 'warn' : 'ok');
+}
+
+// ---- Filter ----
+function setFilter(f) {
+  filter = f;
+  ['all','missing','complete'].forEach(k => {
+    const btn = document.getElementById('f-' + k);
+    btn.className = 'pill ' + k + (k === f ? ' active' : '');
+  });
+  renderTable();
+}
+
+// ---- Table ----
+function renderTable() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const rows = clients.filter(c => {
+    const match = c.name.toLowerCase().includes(q) || c.id.toLowerCase().includes(q) || (c.code||'').toLowerCase().includes(q);
+    if (!match) return false;
+    if (filter === 'missing')  return missCount(c) > 0;
+    if (filter === 'complete') return missCount(c) === 0;
+    return true;
+  });
+
+  const tbody = document.getElementById('tableBody');
+  if (rows.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="${DOCS.length + 3}" class="empty">
+      ${clients.length === 0 ? '📋 ยังไม่มีข้อมูล — กรุณาเชื่อมต่อ Google Sheets ก่อนค่ะ' : '🔍 ไม่พบลูกค้าที่ค้นหา'}
+    </td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = rows.map(c => {
+    const m   = missCount(c);
+    const cls = m === 0 ? 'zero' : m <= 3 ? 'some' : 'many';
+    const badges = DOCS.map(d => {
+      const key  = c.id + '|' + d;
+      const isSaving = !!saving[key];
+      const val  = c.docs[d];
+      return `<td><button class="badge ${val?'yes':'no'} ${isSaving?'saving':''}"
+        onclick="toggleBadge('${c.id}',${c.rowIndex},'${d.replace(/'/g,"\\'")}')"
+        title="กดเพื่อเปลี่ยนสถานะ">${isSaving ? '...' : (val ? '✓ มาแล้ว' : '✗ ยังไม่มา')}</button></td>`;
+    }).join('');
+    return `<tr>
+      <td>
+        ${c.code ? `<span style="display:inline-block;background:var(--blue-bg);color:var(--blue);border-radius:5px;padding:2px 8px;font-size:11px;font-weight:700;font-family:monospace">${escHtml(c.code)}</span>` : `<span style="color:var(--text3);font-size:11px">—</span>`}
+      </td>
+      <td>
+        <div class="client-name">${escHtml(c.name)}</div>
+        <div class="client-id">${escHtml(c.id)}</div>
+      </td>
+      <td style="text-align:center"><span class="miss-num ${cls}">${m}</span></td>
+      ${badges}
+      <td>
+        <button class="action-btn" onclick="openEditModal('${c.id}')">แก้ไข</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// ---- Toggle badge ----
+async function toggleBadge(clientId, rowIndex, doc) {
+  const c = clients.find(x => x.id === clientId);
+  if (!c) return;
+  const newVal = !c.docs[doc];
+  c.docs[doc] = newVal;
+  const key = clientId + '|' + doc;
+  saving[key] = true;
+  renderStats(); renderTable();
+
+  const url = getUrl();
+  if (url) {
+    try {
+      await fetch(`${url}?action=update&row=${rowIndex}&doc=${encodeURIComponent(doc)}&status=${newVal}`);
+    } catch (e) { console.warn('save err', e); }
+  }
+
+  delete saving[key];
+  renderStats(); renderTable();
+  showToast((newVal ? '✓ บันทึก: มาแล้ว' : '✗ บันทึก: ยังไม่มา') + ' — ' + doc);
+}
+
+// ---- Edit modal ----
+function openEditModal(clientId) {
+  const c = clients.find(x => x.id === clientId);
+  if (!c) return;
+  editingId = clientId;
+  document.getElementById('editModalTitle').textContent = c.name;
+  document.getElementById('editModalSub').textContent   = (c.code ? '[' + c.code + '] ' : '') + c.id + ' — ขาดอีก ' + missCount(c) + ' รายการ';
+  document.getElementById('editModalBody').innerHTML = DOCS.map(d => `
+    <div class="doc-toggle-row">
+      <span class="doc-toggle-name">${d}</span>
+      <button class="badge ${c.docs[d]?'yes':'no'}"
+        onclick="toggleBadge('${c.id}',${c.rowIndex},'${d.replace(/'/g,"\\'")}');refreshEditModal()">
+        ${c.docs[d] ? '✓ มาแล้ว' : '✗ ยังไม่มา'}
+      </button>
+    </div>
+  `).join('') + `
+    <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">
+      <button class="btn btn-outline" style="width:100%;justify-content:center;font-size:13px" onclick="notifyLine('${clientId}')">
+        📣 สร้างข้อความแจ้งเตือน LINE ↗
+      </button>
+    </div>`;
+  document.getElementById('editModal').style.display = 'flex';
+}
+
+function refreshEditModal() {
+  if (editingId) setTimeout(() => openEditModal(editingId), 50);
+}
+function closeEditModal() {
+  document.getElementById('editModal').style.display = 'none';
+  editingId = null;
+}
+
+// ---- Add client ----
+function openAddModal()  { document.getElementById('addModal').style.display = 'flex'; }
+function closeAddModal() { document.getElementById('addModal').style.display = 'none'; }
+
+async function addClient() {
+  const name = document.getElementById('newClientName').value.trim();
+  const code = document.getElementById('newClientCode').value.trim();
+  const uid  = document.getElementById('newClientUserId').value.trim() || ('U' + Math.random().toString(36).substr(2, 8));
+  if (!name) { showToast('กรุณาใส่ชื่อลูกค้าค่ะ'); return; }
+  if (!code) { showToast('กรุณาใส่รหัสลูกค้าค่ะ'); return; }
+
+  const newC = { id: uid, rowIndex: -1, name, code, docs: Object.fromEntries(DOCS.map(d => [d, false])) };
+  clients.push(newC);
+  closeAddModal();
+  document.getElementById('newClientName').value   = '';
+  document.getElementById('newClientCode').value   = '';
+  document.getElementById('newClientUserId').value = '';
+  renderStats(); renderTable();
+  showToast('เพิ่มลูกค้า: ' + name);
+
+  const url = getUrl();
+  if (url) {
+    try {
+      await fetch(`${url}?action=add&name=${encodeURIComponent(name)}&userId=${uid}&code=${encodeURIComponent(code)}`);
+      await fetchClients();
+    } catch (e) { console.warn(e); }
+  }
+}
+
+// ---- Notify LINE ----
+function notifyLine(clientId) {
+  const c = clients.find(x => x.id === clientId);
+  if (!c) return;
+  const missing = DOCS.filter(d => !c.docs[d]);
+  if (missing.length === 0) { showToast('เอกสารครบแล้ว ไม่ต้องแจ้งเตือนค่ะ'); return; }
+  const text = `📋 เรียนคุณ ${c.name}\n\nขออนุญาตติดตามเอกสารที่ยังไม่ได้รับ ดังนี้\n\n${missing.map(d=>'• '+d).join('\n')}\n\nขออภัยหากนำส่งแล้วค่ะ 🙏\nเอสการบัญชี`;
+  navigator.clipboard.writeText(text).then(() => {
+    showToast('คัดลอกข้อความแจ้งเตือนแล้วค่ะ');
+  }).catch(() => {
+    alert('ข้อความแจ้งเตือน:\n\n' + text);
+  });
+}
+
+// ---- Helpers ----
+function escHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+let toastTimer;
+function showToast(msg) {
+  clearTimeout(toastTimer);
+  let el = document.querySelector('.toast');
+  if (el) el.remove();
+  el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  document.body.appendChild(el);
+  toastTimer = setTimeout(() => el && el.remove(), 2800);
+}
+</script>
+</body>
+</html>
